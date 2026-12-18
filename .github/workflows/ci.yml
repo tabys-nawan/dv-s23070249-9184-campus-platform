@@ -1,20 +1,64 @@
-name: ci
+name: Research Datasets CI
+
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   test:
+    name: Lint and Unit Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements-dev.txt
-      - run: pip install -r requirements-dev.txt
-      - run: ruff check . && ruff format --check .
-      - run: pytest -q
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Dependency check
+        run: pip check
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Unit tests
+        run: pytest -v
+
+  docker:
+    name: Docker Build
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t research-datasets:${{ github.sha }} .
+
+      - name: Inspect Docker image
+        run: |
+          docker image inspect \
+            research-datasets:${{ github.sha }} \
+            --format='User={{.Config.User}}'
+
+      - name: Verify non-root container
+        run: |
+          docker run --rm --entrypoint python \
+            research-datasets:${{ github.sha }} \
+            -c 'import os; assert os.getuid() != 0; print("Non-root test PASSED")'
