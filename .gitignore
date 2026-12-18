@@ -16,3 +16,22 @@ data/
 !*.tfvars.example
 *.pem
 *.key
+
+# Terraform sensitive and generated files
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+**/tfplan
+crash.log
+
+# Python local environment
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Local secrets
+.env
+*.pem
+*.key

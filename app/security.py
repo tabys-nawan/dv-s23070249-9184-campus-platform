@@ -21,4 +21,10 @@ def check_password(password: str, min_length: int = 12) -> dict:
         "has_symbol": any(c in string.punctuation for c in password),
         "not_common": password.lower() not in COMMON_PASSWORDS,
     }
-    return {"ok": all(rules.values()), "min_length": min_length, "rules": rules}
+    required = [value for key, value in rules.items() if key != "has_symbol"]
+    return {
+        "ok": all(required),
+        "min_length": min_length,
+        "symbol_required": False,
+        "rules": rules,
+    }
